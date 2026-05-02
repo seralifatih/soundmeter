@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SoundMeter — Decibel &amp; Noise Level dB</title>
+  <meta name="description" content="Clean sound meter app for Android. Measure noise levels in dB in real time. No ad spam, no subscription. Just works." />
+  <style>
+    :root {
+      --bg: #0f0f11;
+      --surface: #1a1a1f;
+      --surface2: #23232a;
+      --accent: #7c9eff;
+      --accent2: #a5c4ff;
+      --text: #e8eaf6;
+      --text-muted: #8a8fa8;
+      --green: #69f0ae;
+      --yellow: #ffee58;
+      --orange: #ffa726;
+      --red: #ef5350;
+      --radius: 16px;
+      --max: 900px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      line-height: 1.65;
+      font-size: 16px;
+    }
+
+    a { color: var(--accent2); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* ── NAV ── */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(15,15,17,.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(255,255,255,.06);
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 60px;
+    }
+    .nav-brand {
+      font-weight: 700;
+      font-size: 1.1rem;
+      letter-spacing: .02em;
+      color: var(--accent2);
+    }
+    nav ul {
+      list-style: none;
+      display: flex;
+      gap: 28px;
+    }
+    nav ul a {
+      font-size: .9rem;
+      color: var(--text-muted);
+      transition: color .2s;
+    }
+    nav ul a:hover { color: var(--text); text-decoration: none; }
+
+    /* ── SECTIONS ── */
+    section { padding: 80px 24px; }
+    .inner { max-width: var(--max); margin: 0 auto; }
+
+    h1 { font-size: clamp(2rem, 5vw, 3.4rem); font-weight: 800; line-height: 1.15; }
+    h2 { font-size: clamp(1.4rem, 3vw, 2rem); font-weight: 700; margin-bottom: 24px; }
+    h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 8px; }
+
+    /* ── HERO ── */
+    #hero {
+      background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(124,158,255,.12) 0%, transparent 70%);
+      text-align: center;
+      padding: 100px 24px 80px;
+    }
+    #hero .badge {
+      display: inline-block;
+      background: rgba(124,158,255,.12);
+      border: 1px solid rgba(124,158,255,.25);
+      color: var(--accent2);
+      font-size: .8rem;
+      font-weight: 600;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      padding: 4px 14px;
+      border-radius: 100px;
+      margin-bottom: 24px;
+    }
+    #hero h1 { margin-bottom: 20px; }
+    #hero p {
+      font-size: 1.15rem;
+      color: var(--text-muted);
+      max-width: 560px;
+      margin: 0 auto 36px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--accent);
+      color: #0f0f11;
+      font-weight: 700;
+      font-size: .95rem;
+      padding: 14px 28px;
+      border-radius: 100px;
+      transition: opacity .2s, transform .15s;
+    }
+    .btn:hover { opacity: .88; transform: translateY(-1px); text-decoration: none; }
+    .btn svg { width: 20px; height: 20px; }
+
+    /* ── GAUGE DEMO ── */
+    .gauge-demo {
+      display: flex;
+      justify-content: center;
+      margin-top: 52px;
+    }
+    .gauge-wrap {
+      position: relative;
+      width: 220px;
+      height: 220px;
+    }
+    .gauge-wrap svg { width: 100%; height: 100%; }
+    .gauge-value {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .gauge-value .db-num {
+      font-size: 2.8rem;
+      font-weight: 800;
+      color: var(--green);
+      line-height: 1;
+    }
+    .gauge-value .db-unit {
+      font-size: .85rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .gauge-value .db-label {
+      font-size: .75rem;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    /* ── FEATURES ── */
+    #features { background: var(--surface); }
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 20px;
+      margin-top: 8px;
+    }
+    .feature-card {
+      background: var(--surface2);
+      border: 1px solid rgba(255,255,255,.06);
+      border-radius: var(--radius);
+      padding: 28px 24px;
+    }
+    .feature-icon {
+      font-size: 2rem;
+      margin-bottom: 14px;
+      line-height: 1;
+    }
+    .feature-card p { color: var(--text-muted); font-size: .93rem; }
+
+    /* ── DB TABLE ── */
+    #reference { background: var(--bg); }
+    .db-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .93rem;
+      margin-top: 8px;
+    }
+    .db-table thead th {
+      text-align: left;
+      padding: 10px 16px;
+      color: var(--text-muted);
+      font-size: .8rem;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      border-bottom: 1px solid rgba(255,255,255,.08);
+    }
+    .db-table tbody tr:hover td { background: rgba(255,255,255,.03); }
+    .db-table td {
+      padding: 12px 16px;
+      border-bottom: 1px solid rgba(255,255,255,.05);
+    }
+    .dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+
+    /* ── PRIVACY POLICY ── */
+    #privacy { background: var(--surface); scroll-margin-top: 60px; }
+    .privacy-body { max-width: 720px; }
+    .privacy-body h3 { margin-top: 32px; margin-bottom: 8px; color: var(--accent2); }
+    .privacy-body p, .privacy-body ul, .privacy-body ol {
+      color: var(--text-muted);
+      font-size: .95rem;
+      margin-bottom: 12px;
+    }
+    .privacy-body ul, .privacy-body ol { padding-left: 20px; }
+    .privacy-body li { margin-bottom: 6px; }
+    .privacy-meta {
+      display: flex;
+      gap: 24px;
+      flex-wrap: wrap;
+      margin-bottom: 32px;
+    }
+    .privacy-meta span {
+      font-size: .82rem;
+      color: var(--text-muted);
+      background: var(--surface2);
+      padding: 4px 12px;
+      border-radius: 8px;
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      background: var(--bg);
+      border-top: 1px solid rgba(255,255,255,.06);
+      padding: 36px 24px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: .85rem;
+    }
+    footer a { color: var(--text-muted); }
+    footer a:hover { color: var(--text); }
+
+    @media (max-width: 600px) {
+      nav ul { display: none; }
+      .privacy-meta { flex-direction: column; gap: 8px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── NAV ── -->
+<nav>
+  <span class="nav-brand">SoundMeter</span>
+  <ul>
+    <li><a href="#features">Features</a></li>
+    <li><a href="#reference">dB Guide</a></li>
+    <li><a href="#privacy">Privacy</a></li>
+  </ul>
+</nav>
+
+<!-- ── HERO ── -->
+<section id="hero">
+  <div class="inner">
+    <div class="badge">Android App</div>
+    <h1>Measure Sound.<br>No Clutter. No Spam.</h1>
+    <p>
+      A clean, fast decibel meter that uses your device microphone to measure
+      environmental noise levels in real time. Every other sound meter app on
+      Google Play is an ad-infested nightmare — this one isn't.
+    </p>
+    <a href="https://play.google.com/store/apps/details?id=dev.noktastudio.soundmeter"
+       class="btn" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" fill="currentColor">
+        <path d="M3.18 23.76a2 2 0 0 0 2.07-.22l11.49-6.63-2.9-2.9-10.66 9.75zm-1.11-20.5C2 3.64 2 4.18 2 4.76v14.48c0 .58 0 1.12.07 1.5l10.06-10.06L2.07 3.26zM20.3 9.95l-2.82-1.63-3.19 3.19 3.19 3.19 2.84-1.64a2.03 2.03 0 0 0 0-3.11zM5.25.46a2 2 0 0 0-2.07-.22L13.13 10.2l2.9-2.9L5.25.46z"/>
+      </svg>
+      Get it on Google Play
+    </a>
+
+    <!-- Decorative gauge -->
+    <div class="gauge-demo">
+      <div class="gauge-wrap">
+        <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- track -->
+          <circle cx="100" cy="100" r="80" stroke="rgba(255,255,255,.08)" stroke-width="14" stroke-linecap="round"
+            stroke-dasharray="419" stroke-dashoffset="105" transform="rotate(135 100 100)"/>
+          <!-- fill — ~45 dB -->
+          <circle cx="100" cy="100" r="80" stroke="url(#grad)" stroke-width="14" stroke-linecap="round"
+            stroke-dasharray="419" stroke-dashoffset="275" transform="rotate(135 100 100)"/>
+          <defs>
+            <linearGradient id="grad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#69f0ae"/>
+              <stop offset="60%" stop-color="#ffee58"/>
+              <stop offset="100%" stop-color="#ffa726"/>
+            </linearGradient>
+          </defs>
+          <!-- tick marks -->
+          <g stroke="rgba(255,255,255,.18)" stroke-width="1.5">
+            <line x1="100" y1="24" x2="100" y2="34" transform="rotate(-90 100 100)"/>
+            <line x1="100" y1="24" x2="100" y2="30" transform="rotate(-45 100 100)"/>
+            <line x1="100" y1="24" x2="100" y2="34" transform="rotate(0 100 100)"/>
+            <line x1="100" y1="24" x2="100" y2="30" transform="rotate(45 100 100)"/>
+            <line x1="100" y1="24" x2="100" y2="34" transform="rotate(90 100 100)"/>
+          </g>
+        </svg>
+        <div class="gauge-value">
+          <span class="db-num">45</span>
+          <span class="db-unit">dB SPL</span>
+          <span class="db-label">Quiet Room</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── FEATURES ── -->
+<section id="features">
+  <div class="inner">
+    <h2>Everything you need. Nothing you don't.</h2>
+    <div class="feature-grid">
+
+      <div class="feature-card">
+        <div class="feature-icon">🎚️</div>
+        <h3>Real-Time Gauge</h3>
+        <p>Animated circular gauge updates at 20 Hz. Smooth 60 fps on any mid-range Android device.</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon">📊</div>
+        <h3>Min / Avg / Max</h3>
+        <p>Track session statistics at a glance. Reset anytime without stopping the measurement.</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon">🕓</div>
+        <h3>Measurement History</h3>
+        <p>Every session is saved locally with timestamp, duration, and stats. No account required.</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon">📤</div>
+        <h3>CSV Export</h3>
+        <p>Export your measurement history as a CSV file and open it directly in Google Sheets.</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon">🎛️</div>
+        <h3>Calibration</h3>
+        <p>Apply a ±30 dB offset to match a reference meter and get accurate real-world readings.</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon">🚫</div>
+        <h3>No Ad Spam</h3>
+        <p>One small banner at the bottom. No interstitials. No rewarded videos. Remove it forever for $1.99.</p>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ── DB REFERENCE TABLE ── -->
+<section id="reference">
+  <div class="inner">
+    <h2>What does your dB reading mean?</h2>
+    <table class="db-table">
+      <thead>
+        <tr>
+          <th>Level</th>
+          <th>dB Range</th>
+          <th>Examples</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="dot" style="background:#69f0ae"></span>Whisper</td>
+          <td>0 – 40 dB</td>
+          <td>Anechoic chamber, rustling leaves, soft whisper</td>
+        </tr>
+        <tr>
+          <td><span class="dot" style="background:#69f0ae"></span>Quiet Room</td>
+          <td>40 – 55 dB</td>
+          <td>Library, bedroom at night, quiet office</td>
+        </tr>
+        <tr>
+          <td><span class="dot" style="background:#b2ff59"></span>Normal Conversation</td>
+          <td>55 – 70 dB</td>
+          <td>Typical speech, restaurant background, TV</td>
+        </tr>
+        <tr>
+          <td><span class="dot" style="background:#ffee58"></span>Busy Street</td>
+          <td>70 – 85 dB</td>
+          <td>Traffic, vacuum cleaner, crowded cafe</td>
+        </tr>
+        <tr>
+          <td><span class="dot" style="background:#ffa726"></span>Loud</td>
+          <td>85 – 100 dB</td>
+          <td>Power tools, motorcycle, lawnmower</td>
+        </tr>
+        <tr>
+          <td><span class="dot" style="background:#ef5350"></span>Dangerous</td>
+          <td>100 – 130 dB</td>
+          <td>Rock concert, jet engine, gunshot — hearing damage risk</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ── PRIVACY POLICY ── -->
+<section id="privacy">
+  <div class="inner">
+    <h2>Privacy Policy</h2>
+    <div class="privacy-meta">
+      <span>App: SoundMeter</span>
+      <span>Developer: Nokta Studio</span>
+      <span>Effective date: May 2, 2026</span>
+      <span>Package: dev.noktastudio.soundmeter</span>
+    </div>
+
+    <div class="privacy-body">
+      <p>
+        Nokta Studio ("we", "our", or "us") built SoundMeter as a free Android application
+        supported by a single banner advertisement. This Privacy Policy explains what information
+        is collected, how it is used, and your rights as a user.
+      </p>
+
+      <h3>1. Information We Collect</h3>
+      <p>SoundMeter itself does not collect, transmit, or store any personal data on our servers.</p>
+      <ul>
+        <li>
+          <strong>Microphone audio:</strong> The app accesses your device microphone solely to
+          compute real-time sound pressure levels (dB SPL). Raw audio is processed entirely
+          on-device and is never recorded, stored, or transmitted.
+        </li>
+        <li>
+          <strong>Measurement history:</strong> Session statistics (timestamp, duration, min/avg/max dB)
+          are stored locally on your device using SQLite. This data never leaves your device unless
+          you explicitly choose to export it via the CSV export feature.
+        </li>
+        <li>
+          <strong>Calibration &amp; settings:</strong> Your calibration offset and preferences are
+          stored locally in SharedPreferences on your device.
+        </li>
+      </ul>
+
+      <h3>2. Advertising (Google AdMob)</h3>
+      <p>
+        The free version of SoundMeter displays a single banner advertisement powered by
+        <strong>Google AdMob</strong>. AdMob may collect and use data to serve personalised or
+        non-personalised ads in accordance with
+        <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google's Privacy Policy</a>.
+        This may include:
+      </p>
+      <ul>
+        <li>Device identifiers (e.g. Android Advertising ID)</li>
+        <li>IP address and approximate location</li>
+        <li>App interaction data for ad measurement and fraud prevention</li>
+      </ul>
+      <p>
+        You can opt out of personalised advertising at any time in your device settings under
+        <em>Google &gt; Ads &gt; Delete advertising ID</em> or by enabling "Opt out of Ads
+        Personalisation". Purchasing the one-time "Remove Ads" in-app purchase disables all
+        advertising in the app entirely and prevents the AdMob SDK from loading.
+      </p>
+
+      <h3>3. In-App Purchases</h3>
+      <p>
+        The app offers a one-time purchase to remove the banner ad permanently. Purchase
+        transactions are processed entirely by the Google Play Store. We do not receive or store
+        any payment card information. A local flag is saved to your device to remember that ads
+        have been removed.
+      </p>
+
+      <h3>4. Permissions</h3>
+      <ul>
+        <li>
+          <strong>RECORD_AUDIO:</strong> Required to access the device microphone for sound level
+          measurement. Audio data is never saved or transmitted.
+        </li>
+        <li>
+          <strong>INTERNET:</strong> Required solely for loading the AdMob banner advertisement.
+          If you have purchased "Remove Ads", the app makes no network requests.
+        </li>
+      </ul>
+
+      <h3>5. Children's Privacy</h3>
+      <p>
+        SoundMeter is not directed at children under the age of 13. We do not knowingly collect
+        personal information from children. If you believe a child has provided personal information
+        through this app, please contact us and we will take steps to delete it.
+      </p>
+
+      <h3>6. Data Retention &amp; Deletion</h3>
+      <p>
+        All data stored by the app (measurement history, settings) lives exclusively on your device.
+        You can delete all app data at any time via
+        <em>Android Settings &gt; Apps &gt; SoundMeter &gt; Storage &gt; Clear Data</em>, or by
+        uninstalling the app.
+      </p>
+
+      <h3>7. Third-Party SDKs</h3>
+      <ul>
+        <li>
+          <strong>Google Mobile Ads SDK (AdMob):</strong>
+          <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privacy Policy</a>
+        </li>
+        <li>
+          <strong>Google Play Billing:</strong>
+          <a href="https://play.google.com/about/play-terms/" target="_blank" rel="noopener">Play Terms of Service</a>
+        </li>
+      </ul>
+
+      <h3>8. Changes to This Policy</h3>
+      <p>
+        We may update this Privacy Policy from time to time. Any changes will be posted on this
+        page with an updated effective date. Continued use of the app after changes constitutes
+        acceptance of the revised policy.
+      </p>
+
+      <h3>9. Contact</h3>
+      <p>
+        If you have questions or concerns about this Privacy Policy, please contact us at:<br>
+        <strong>Nokta Studio</strong> — <a href="https://portfolio-b8k.pages.dev/" target="_blank" rel="noopener">noktastudio.dev</a><br>
+        Email: <a href="mailto:h.f.ilhan@gmail.com">h.f.ilhan@gmail.com</a>
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ── FOOTER ── -->
+<footer>
+  <p>
+    &copy; 2026 <a href="https://portfolio-b8k.pages.dev/" target="_blank" rel="noopener">Nokta Studio</a>
+    &nbsp;·&nbsp;
+    <a href="#privacy">Privacy Policy</a>
+    &nbsp;·&nbsp;
+    <a href="https://play.google.com/store/apps/details?id=dev.noktastudio.soundmeter" target="_blank" rel="noopener">Google Play</a>
+  </p>
+</footer>
+
+</body>
+</html>
